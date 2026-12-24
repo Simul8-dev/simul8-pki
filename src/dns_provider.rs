@@ -21,7 +21,7 @@
 use std::collections::HashMap;
 
 use axum::extract::{Path, Query, State};
-use axum::http::StatusCode;
+use axum::http::{HeaderMap, StatusCode};
 use axum::Json;
 use serde_json::{json, Value};
 
@@ -96,14 +96,14 @@ pub struct RecordsQuery {
 /// `GET /zones` - list the zones (filtered by `name`).
 pub async fn list_zones(
     State(state): State<AppState>,
+    headers: HeaderMap,
     Query(q): Query<ZonesQuery>,
 ) -> Result<Json<Value>, (StatusCode, String)> {
-    if let Some(env_id) = state.env_id {
-        if let Err((status, msg)) =
-            simul8::runtime::gate_protocol(&state.runtime, env_id, "dns-provider").await
-        {
-            return Err((status, msg));
-        }
+    if let Err((status, msg)) =
+        simul8::runtime::gate_protocol(&state.runtime, state.env_id, &headers, "dns-provider")
+            .await
+    {
+        return Err((status, msg));
     }
 
     let mut guard = state.dns.lock().await;
@@ -119,14 +119,14 @@ pub async fn list_zones(
 pub async fn list_records(
     State(state): State<AppState>,
     Path(zone): Path<String>,
+    headers: HeaderMap,
     Query(q): Query<RecordsQuery>,
 ) -> Result<Json<Value>, (StatusCode, String)> {
-    if let Some(env_id) = state.env_id {
-        if let Err((status, msg)) =
-            simul8::runtime::gate_protocol(&state.runtime, env_id, "dns-provider").await
-        {
-            return Err((status, msg));
-        }
+    if let Err((status, msg)) =
+        simul8::runtime::gate_protocol(&state.runtime, state.env_id, &headers, "dns-provider")
+            .await
+    {
+        return Err((status, msg));
     }
 
     let guard = state.dns.lock().await;
@@ -163,14 +163,14 @@ pub async fn list_records(
 pub async fn create_record(
     State(state): State<AppState>,
     Path(zone): Path<String>,
+    headers: HeaderMap,
     Json(body): Json<Value>,
 ) -> Result<Json<Value>, (StatusCode, String)> {
-    if let Some(env_id) = state.env_id {
-        if let Err((status, msg)) =
-            simul8::runtime::gate_protocol(&state.runtime, env_id, "dns-provider").await
-        {
-            return Err((status, msg));
-        }
+    if let Err((status, msg)) =
+        simul8::runtime::gate_protocol(&state.runtime, state.env_id, &headers, "dns-provider")
+            .await
+    {
+        return Err((status, msg));
     }
 
     let record_type = body
@@ -209,14 +209,14 @@ pub async fn create_record(
 /// `DELETE /zones/{zone}/dns_records/{record}` - delete a record.
 pub async fn delete_record(
     State(state): State<AppState>,
-    Path((zone, record)): Path<(String, String)>,
+    headers: HeaderMap,
+    Path((zone, record)): Path<(String, String)>
 ) -> Result<Json<Value>, (StatusCode, String)> {
-    if let Some(env_id) = state.env_id {
-        if let Err((status, msg)) =
-            simul8::runtime::gate_protocol(&state.runtime, env_id, "dns-provider").await
-        {
-            return Err((status, msg));
-        }
+    if let Err((status, msg)) =
+        simul8::runtime::gate_protocol(&state.runtime, state.env_id, &headers, "dns-provider")
+            .await
+    {
+        return Err((status, msg));
     }
 
     let mut guard = state.dns.lock().await;

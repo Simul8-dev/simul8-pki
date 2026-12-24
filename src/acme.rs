@@ -155,14 +155,13 @@ pub async fn new_account(State(state): State<AppState>) -> Response {
 pub async fn new_order(
     State(state): State<AppState>,
     headers: HeaderMap,
-    Json(body): Json<Value>,
+Json(body): Json<Value>,
 ) -> Result<Response, (StatusCode, String)> {
-    if let Some(env_id) = state.env_id {
-        if let Err((status, msg)) =
-            simul8::runtime::gate_protocol(&state.runtime, env_id, "acme-ca").await
-        {
-            return Err((status, msg));
-        }
+    if let Err((status, msg)) =
+        simul8::runtime::gate_protocol(&state.runtime, state.env_id, &headers, "acme-ca")
+            .await
+    {
+        return Err((status, msg));
     }
 
     let domain = body
@@ -217,14 +216,13 @@ pub async fn new_order(
 pub async fn get_authz(
     State(state): State<AppState>,
     headers: HeaderMap,
-    Path(authz_id): Path<String>,
+Path(authz_id): Path<String>,
 ) -> Result<Json<Value>, (StatusCode, String)> {
-    if let Some(env_id) = state.env_id {
-        if let Err((status, msg)) =
-            simul8::runtime::gate_protocol(&state.runtime, env_id, "acme-ca").await
-        {
-            return Err((status, msg));
-        }
+    if let Err((status, msg)) =
+        simul8::runtime::gate_protocol(&state.runtime, state.env_id, &headers, "acme-ca")
+            .await
+    {
+        return Err((status, msg));
     }
 
     let base = base_url(&headers);
@@ -258,14 +256,13 @@ pub async fn get_authz(
 pub async fn notify_challenge(
     State(state): State<AppState>,
     headers: HeaderMap,
-    Path(token): Path<String>,
+Path(token): Path<String>,
 ) -> Result<Json<Value>, (StatusCode, String)> {
-    if let Some(env_id) = state.env_id {
-        if let Err((status, msg)) =
-            simul8::runtime::gate_protocol(&state.runtime, env_id, "acme-ca").await
-        {
-            return Err((status, msg));
-        }
+    if let Err((status, msg)) =
+        simul8::runtime::gate_protocol(&state.runtime, state.env_id, &headers, "acme-ca")
+            .await
+    {
+        return Err((status, msg));
     }
 
     let base = base_url(&headers);
@@ -293,14 +290,13 @@ pub async fn notify_challenge(
 pub async fn get_order(
     State(state): State<AppState>,
     headers: HeaderMap,
-    Path(order_id): Path<String>,
+Path(order_id): Path<String>,
 ) -> Result<Json<Value>, (StatusCode, String)> {
-    if let Some(env_id) = state.env_id {
-        if let Err((status, msg)) =
-            simul8::runtime::gate_protocol(&state.runtime, env_id, "acme-ca").await
-        {
-            return Err((status, msg));
-        }
+    if let Err((status, msg)) =
+        simul8::runtime::gate_protocol(&state.runtime, state.env_id, &headers, "acme-ca")
+            .await
+    {
+        return Err((status, msg));
     }
 
     let base = base_url(&headers);
@@ -324,16 +320,15 @@ pub async fn get_order(
 /// `POST /finalize/{id}` - accept the CSR, issue the certificate.
 pub async fn finalize(
     State(state): State<AppState>,
+Path(order_id): Path<String>,
     headers: HeaderMap,
-    Path(order_id): Path<String>,
     Json(body): Json<Value>,
 ) -> Result<Json<Value>, (StatusCode, String)> {
-    if let Some(env_id) = state.env_id {
-        if let Err((status, msg)) =
-            simul8::runtime::gate_protocol(&state.runtime, env_id, "acme-ca").await
-        {
-            return Err((status, msg));
-        }
+    if let Err((status, msg)) =
+        simul8::runtime::gate_protocol(&state.runtime, state.env_id, &headers, "acme-ca")
+            .await
+    {
+        return Err((status, msg));
     }
 
     let base = base_url(&headers);
@@ -368,14 +363,14 @@ pub async fn finalize(
 /// `GET /cert/{id}` - download the certificate chain PEM.
 pub async fn get_cert(
     State(state): State<AppState>,
+    headers: HeaderMap,
     Path(order_id): Path<String>,
 ) -> Result<Response, (StatusCode, String)> {
-    if let Some(env_id) = state.env_id {
-        if let Err((status, msg)) =
-            simul8::runtime::gate_protocol(&state.runtime, env_id, "acme-ca").await
-        {
-            return Err((status, msg));
-        }
+    if let Err((status, msg)) =
+        simul8::runtime::gate_protocol(&state.runtime, state.env_id, &headers, "acme-ca")
+            .await
+    {
+        return Err((status, msg));
     }
 
     let guard = state.acme.lock().await;
