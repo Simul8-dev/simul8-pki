@@ -7,19 +7,20 @@
 
 use utoipa::OpenApi;
 
-/// OpenAPI spec for the mail simulator.
+/// OpenAPI spec for the Simul8:Pki simulator.
 #[derive(OpenApi)]
 #[openapi(
+    info(title = "Simul8:Pki", version = "1.0.0"),
     paths(crate::handlers::health),
     tags(
         (name = "pki", description = "Upstream ACME CA and DNS provider API"),
         (name = "health", description = "Liveness"),
     )
 )]
-pub struct MailOpenApi;
+pub struct PkiOpenApi;
 
 /// Serialize the OpenAPI document for the registration dump.
 pub fn dump() -> serde_json::Value {
     use utoipa::OpenApi as _;
-    serde_json::to_value(MailOpenApi::openapi()).unwrap_or(serde_json::Value::Null)
+    serde_json::to_value(PkiOpenApi::openapi()).unwrap_or(serde_json::Value::Null)
 }

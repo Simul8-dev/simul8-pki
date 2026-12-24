@@ -24,7 +24,7 @@ async fn main() -> anyhow::Result<()> {
             .with_state(server::build_state)
             .with_own_health()
             .with_router(|router, _state| server::routes(router))
-            .with_openapi(openapi::MailOpenApi::openapi()),
+            .with_openapi(openapi::PkiOpenApi::openapi()),
     )
     .await
 }

@@ -1,6 +1,6 @@
 # Simul8:Pki
 
-**Website: [simul8.sentin8.dev](https://simul8.sentin8.dev/)** - the product pages, the per-service design of record, and the security model.
+**Website: [simul.sentin8.dev](https://simul.sentin8.dev/)** - the product pages, the per-service design of record, and the security model.
 
 The upstream ACME CA and DNS provider API simulator (IDN-4, IDN-5).
 
