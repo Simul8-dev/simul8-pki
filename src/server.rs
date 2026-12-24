@@ -39,7 +39,13 @@ pub async fn build_state(core: sentin8::shell::ServiceCore) -> anyhow::Result<Ap
             simul8::contracts::SimulatorFamily::Pki,
             SIMULATORS,
             SCHEMA,
-        )),
+        )
+            .declaring(simul8::contracts::ProviderConfigDeclaration {
+                provider_kind: "acme_upstream".to_string(),
+                config_keys: vec!["directory_url".to_string()],
+                target: "SENTIN8_ACME_UPSTREAM_DIRECTORY_URL".to_string(),
+                description: "The ACME upstream directory URL pointing at the simulator".to_string(),
+            })),
         pool: core.pool.clone(),
         shell_config: core.config.clone(),
         workload_registry,
