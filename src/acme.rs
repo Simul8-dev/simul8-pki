@@ -157,6 +157,14 @@ pub async fn new_order(
     headers: HeaderMap,
     Json(body): Json<Value>,
 ) -> Result<Response, (StatusCode, String)> {
+    if let Some(env_id) = state.env_id {
+        if let Err((status, msg)) =
+            simul8::runtime::gate_protocol(&state.runtime, env_id, "acme-ca").await
+        {
+            return Err((status, msg));
+        }
+    }
+
     let domain = body
         .pointer("/identifiers/0/value")
         .and_then(|v| v.as_str())
@@ -211,6 +219,14 @@ pub async fn get_authz(
     headers: HeaderMap,
     Path(authz_id): Path<String>,
 ) -> Result<Json<Value>, (StatusCode, String)> {
+    if let Some(env_id) = state.env_id {
+        if let Err((status, msg)) =
+            simul8::runtime::gate_protocol(&state.runtime, env_id, "acme-ca").await
+        {
+            return Err((status, msg));
+        }
+    }
+
     let base = base_url(&headers);
     let guard = state.acme.lock().await;
     let order = guard
@@ -244,6 +260,14 @@ pub async fn notify_challenge(
     headers: HeaderMap,
     Path(token): Path<String>,
 ) -> Result<Json<Value>, (StatusCode, String)> {
+    if let Some(env_id) = state.env_id {
+        if let Err((status, msg)) =
+            simul8::runtime::gate_protocol(&state.runtime, env_id, "acme-ca").await
+        {
+            return Err((status, msg));
+        }
+    }
+
     let base = base_url(&headers);
     let mut guard = state.acme.lock().await;
     let order_id = guard
@@ -271,6 +295,14 @@ pub async fn get_order(
     headers: HeaderMap,
     Path(order_id): Path<String>,
 ) -> Result<Json<Value>, (StatusCode, String)> {
+    if let Some(env_id) = state.env_id {
+        if let Err((status, msg)) =
+            simul8::runtime::gate_protocol(&state.runtime, env_id, "acme-ca").await
+        {
+            return Err((status, msg));
+        }
+    }
+
     let base = base_url(&headers);
     let guard = state.acme.lock().await;
     let order = guard
@@ -296,6 +328,14 @@ pub async fn finalize(
     Path(order_id): Path<String>,
     Json(body): Json<Value>,
 ) -> Result<Json<Value>, (StatusCode, String)> {
+    if let Some(env_id) = state.env_id {
+        if let Err((status, msg)) =
+            simul8::runtime::gate_protocol(&state.runtime, env_id, "acme-ca").await
+        {
+            return Err((status, msg));
+        }
+    }
+
     let base = base_url(&headers);
     // The CSR is required (a finalize without one is a malformed request).
     let csr = body.get("csr").and_then(|v| v.as_str()).unwrap_or("");
@@ -330,6 +370,14 @@ pub async fn get_cert(
     State(state): State<AppState>,
     Path(order_id): Path<String>,
 ) -> Result<Response, (StatusCode, String)> {
+    if let Some(env_id) = state.env_id {
+        if let Err((status, msg)) =
+            simul8::runtime::gate_protocol(&state.runtime, env_id, "acme-ca").await
+        {
+            return Err((status, msg));
+        }
+    }
+
     let guard = state.acme.lock().await;
     let order = guard
         .orders

@@ -97,14 +97,22 @@ pub struct RecordsQuery {
 pub async fn list_zones(
     State(state): State<AppState>,
     Query(q): Query<ZonesQuery>,
-) -> Json<Value> {
+) -> Result<Json<Value>, (StatusCode, String)> {
+    if let Some(env_id) = state.env_id {
+        if let Err((status, msg)) =
+            simul8::runtime::gate_protocol(&state.runtime, env_id, "dns-provider").await
+        {
+            return Err((status, msg));
+        }
+    }
+
     let mut guard = state.dns.lock().await;
     let name = q.name.unwrap_or_else(|| "local.sentin8.dev".to_string());
     let id = guard.ensure_zone(&name);
-    Json(json!({
+    Ok(Json(json!({
         "success": true,
         "result": [{ "id": id, "name": name, "status": "active" }],
-    }))
+    })))
 }
 
 /// `GET /zones/{zone}/dns_records` - list the TXT records.
@@ -112,7 +120,15 @@ pub async fn list_records(
     State(state): State<AppState>,
     Path(zone): Path<String>,
     Query(q): Query<RecordsQuery>,
-) -> Json<Value> {
+) -> Result<Json<Value>, (StatusCode, String)> {
+    if let Some(env_id) = state.env_id {
+        if let Err((status, msg)) =
+            simul8::runtime::gate_protocol(&state.runtime, env_id, "dns-provider").await
+        {
+            return Err((status, msg));
+        }
+    }
+
     let guard = state.dns.lock().await;
     let records = guard.records.get(&zone).cloned().unwrap_or_default();
     let filtered: Vec<Value> = records
@@ -140,7 +156,7 @@ pub async fn list_records(
             })
         })
         .collect();
-    Json(json!({ "success": true, "result": filtered }))
+    Ok(Json(json!({ "success": true, "result": filtered })))
 }
 
 /// `POST /zones/{zone}/dns_records` - create a TXT record.
@@ -149,6 +165,14 @@ pub async fn create_record(
     Path(zone): Path<String>,
     Json(body): Json<Value>,
 ) -> Result<Json<Value>, (StatusCode, String)> {
+    if let Some(env_id) = state.env_id {
+        if let Err((status, msg)) =
+            simul8::runtime::gate_protocol(&state.runtime, env_id, "dns-provider").await
+        {
+            return Err((status, msg));
+        }
+    }
+
     let record_type = body
         .get("type")
         .and_then(|v| v.as_str())
@@ -186,12 +210,20 @@ pub async fn create_record(
 pub async fn delete_record(
     State(state): State<AppState>,
     Path((zone, record)): Path<(String, String)>,
-) -> Json<Value> {
+) -> Result<Json<Value>, (StatusCode, String)> {
+    if let Some(env_id) = state.env_id {
+        if let Err((status, msg)) =
+            simul8::runtime::gate_protocol(&state.runtime, env_id, "dns-provider").await
+        {
+            return Err((status, msg));
+        }
+    }
+
     let mut guard = state.dns.lock().await;
     if let Some(list) = guard.records.get_mut(&zone) {
         list.retain(|r| r.id != record);
     }
-    Json(json!({ "success": true, "result": { "id": record } }))
+    Ok(Json(json!({ "success": true, "result": { "id": record } })))
 }
 
 #[cfg(test)]
