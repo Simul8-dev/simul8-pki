@@ -103,20 +103,33 @@ impl AcmeState {
 pub async fn directory(
     State(state): State<AppState>,
     headers: HeaderMap,
-) -> Json<Value> {
+) -> Result<Json<Value>, (StatusCode, String)> {
+    if let Err((status, msg)) =
+        simul8::runtime::gate_protocol(&state.runtime, state.env_id, &headers, "acme-ca").await
+    {
+        return Err((status, msg));
+    }
     let base = base_url(&headers);
     let _ = &state;
-    Json(json!({
+    Ok(Json(json!({
         "newNonce": format!("{base}/new-nonce"),
         "newAccount": format!("{base}/new-account"),
         "newOrder": format!("{base}/new-order"),
         "revokeCert": format!("{base}/revoke-cert"),
         "keyChange": format!("{base}/key-change"),
-    }))
+    })))
 }
 
 /// `HEAD /new-nonce` - a fresh replay nonce in the `Replay-Nonce` header.
-pub async fn new_nonce() -> Response {
+pub async fn new_nonce(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+) -> Response {
+    if let Err((status, msg)) =
+        simul8::runtime::gate_protocol(&state.runtime, state.env_id, &headers, "acme-ca").await
+    {
+        return (status, Json(serde_json::json!({ "error": msg }))).into_response();
+    }
     let nonce = uuid::Uuid::new_v4().simple().to_string();
     let mut resp = StatusCode::OK.into_response();
     resp.headers_mut().insert(
@@ -127,7 +140,15 @@ pub async fn new_nonce() -> Response {
 }
 
 /// `POST /new-account` - register an account, return its location.
-pub async fn new_account(State(state): State<AppState>) -> Response {
+pub async fn new_account(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+) -> Response {
+    if let Err((status, msg)) =
+        simul8::runtime::gate_protocol(&state.runtime, state.env_id, &headers, "acme-ca").await
+    {
+        return (status, Json(serde_json::json!({ "error": msg }))).into_response();
+    }
     let mut guard = state.acme.lock().await;
     guard.seq += 1;
     let id = format!("acct{:06}", guard.seq);
@@ -389,7 +410,15 @@ pub async fn get_cert(
 }
 
 /// The simulator root CA's PEM (exposed so an environment can trust it).
-pub async fn get_root(State(state): State<AppState>) -> Response {
+pub async fn get_root(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+) -> Response {
+    if let Err((status, msg)) =
+        simul8::runtime::gate_protocol(&state.runtime, state.env_id, &headers, "acme-ca").await
+    {
+        return (status, Json(serde_json::json!({ "error": msg }))).into_response();
+    }
     let guard = state.acme.lock().await;
     Response::builder()
         .status(StatusCode::OK)
@@ -399,7 +428,15 @@ pub async fn get_root(State(state): State<AppState>) -> Response {
 }
 
 /// `POST /revoke-cert` - accept a revocation (no-op, recorded).
-pub async fn revoke_cert() -> Response {
+pub async fn revoke_cert(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+) -> Response {
+    if let Err((status, msg)) =
+        simul8::runtime::gate_protocol(&state.runtime, state.env_id, &headers, "acme-ca").await
+    {
+        return (status, Json(serde_json::json!({ "error": msg }))).into_response();
+    }
     Json(json!({ "revoked": true, "simulated": true })).into_response()
 }
 

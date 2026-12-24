@@ -59,6 +59,8 @@ pub async fn build_state(core: sentin8::shell::ServiceCore) -> anyhow::Result<Ap
         .ok()
         .and_then(|v| uuid::Uuid::parse_str(v.trim()).ok());
 
+    simul8::runtime::boot_load_opt_in(&runtime, env_id).await;
+
     Ok(AppState {
         runtime,
         env_id,
